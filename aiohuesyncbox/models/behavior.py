@@ -1,11 +1,37 @@
 from dataclasses import dataclass
+from typing import Any
 
-from .base import BaseModel, UpdateModel
+from .base import BaseModel
+from .base import UpdateModel
 from .enums import HdrMode
 
 
+def _serialize_behavior_flags(d: dict[str, Any]) -> dict[str, Any]:
+    for key in (
+        "cecPowersave",
+        "usbPowersave",
+        "hpdInputSwitch",
+        "arcBypassMode",
+        "soloMode",
+        "forceDoviNative",
+        "cecInputSwitch",
+        "linkAutoSync",
+        "hpdInputPortSwitch",
+    ):
+        if isinstance(d.get(key), bool):
+            d[key] = int(d[key])
+    return d
+
+
+class _BehaviorModel(BaseModel):
+    """Translate behavior flags between Python booleans and API integers."""
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        return _serialize_behavior_flags(super().__post_serialize__(d))
+
+
 @dataclass
-class InputBehavior(BaseModel):
+class InputBehavior(_BehaviorModel):
     """Root object for each of the 4 hdmi input subresources for HSB1 & HSB2 and for HSB3 only 1 hdmi input subresource."""
 
     cec_input_switch: bool
@@ -35,9 +61,12 @@ class BehaviorUpdate(UpdateModel):
     input3: InputBehavior | None = None
     input4: InputBehavior | None = None
 
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        return _serialize_behavior_flags(super().__post_serialize__(d))
+
 
 @dataclass
-class BehaviorData(BaseModel):
+class BehaviorData(_BehaviorModel):
     """Configuration returned by the `/behavior` endpoint."""
 
     inactive_powersave: int

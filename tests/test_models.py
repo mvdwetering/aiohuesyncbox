@@ -2,6 +2,7 @@ import json
 
 from aiohuesyncbox.models import (
     BehaviorData,
+    BehaviorUpdate,
     ConnectionState,
     DeviceAction,
     DeviceData,
@@ -10,10 +11,12 @@ from aiohuesyncbox.models import (
     HdmiSource,
     HdmiData,
     HueData,
+    InputBehavior,
     Intensity,
     LedMode,
     MusicPalette,
     ExecutionUpdate,
+    HdrMode,
     HueUpdate,
     PortStatus,
     PortType,
@@ -23,6 +26,7 @@ from aiohuesyncbox.models import (
     WifiState,
     WifiStrength,
 )
+
 EXAMPLE_CONFIG = """
 {
     "device": {
@@ -201,6 +205,15 @@ def test_hdmi_and_behavior_parse_protocol_enums():
             "cecPowersave": 1,
             "usbPowersave": 1,
             "hpdInputSwitch": 0,
+            "arcBypassMode": 0,
+            "soloMode": 1,
+            "forceDoviNative": 1,
+            "input1": {
+                "cecInputSwitch": 1,
+                "linkAutoSync": 0,
+                "hdrMode": 0,
+                "hpdInputPortSwitch": 1,
+            },
         }
     )
 
@@ -208,6 +221,53 @@ def test_hdmi_and_behavior_parse_protocol_enums():
     assert hdmi.output.status is PortStatus.LINKED
     assert behavior.cec_powersave is True
     assert behavior.hpd_input_switch is False
+    assert behavior.usb_powersave is True
+    assert behavior.arc_bypass_mode is False
+    assert behavior.solo_mode is True
+    assert behavior.force_dovi_native is True
+    assert behavior.input1 is not None
+    assert behavior.input1.cec_input_switch is True
+    assert behavior.input1.link_auto_sync is False
+    assert behavior.input1.hpd_input_port_switch is True
+
+
+def test_behavior_update_serializes_protocol_flags_as_integers():
+    update = BehaviorUpdate(
+        cec_powersave=True,
+        hpd_input_switch=False,
+        input1=InputBehavior(
+            cec_input_switch=True,
+            link_auto_sync=False,
+            hdr_mode=HdrMode.AUTO,
+            hpd_input_port_switch=True,
+        ),
+    )
+
+    payload = update.to_dict()
+
+    assert payload == {
+        "cecPowersave": 1,
+        "hpdInputSwitch": 0,
+        "input1": {
+            "cecInputSwitch": 1,
+            "linkAutoSync": 0,
+            "hdrMode": 0,
+            "hpdInputPortSwitch": 1,
+        },
+    }
+    assert type(payload["cecPowersave"]) is int
+    assert type(payload["input1"]["linkAutoSync"]) is int
+    behavior = BehaviorData.from_dict(
+        {
+            "inactivePowersave": 20,
+            "cecPowersave": 1,
+            "input1": {"cecInputSwitch": 0, "linkAutoSync": 1},
+        }
+    )
+    serialized_behavior = behavior.to_dict()
+    assert serialized_behavior["cecPowersave"] == 1
+    assert type(serialized_behavior["cecPowersave"]) is int
+    assert serialized_behavior["input1"]["cecInputSwitch"] == 0
 
 
 def test_registration_role_parses_as_enum():

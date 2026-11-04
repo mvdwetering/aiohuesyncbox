@@ -141,10 +141,16 @@ async def test_force_dovi_native_uses_boolean_controller_api():
                 "cecPowersave": 1,
                 "usbPowersave": 1,
                 "hpdInputSwitch": 1,
+                "forceDoviNative": 0,
             }
         ),
         request,
     )
+
+    assert behavior.cec_powersave is True
+    assert behavior.usb_powersave is True
+    assert behavior.hpd_input_switch is True
+    assert behavior.force_dovi_native is False
 
     await behavior.set_force_dovi_native(True)
     await behavior.set_force_dovi_native(False)
@@ -153,6 +159,8 @@ async def test_force_dovi_native_uses_boolean_controller_api():
         ("put", "/behavior", {"forceDoviNative": 1}),
         ("put", "/behavior", {"forceDoviNative": 0}),
     ]
+    assert type(request.calls[0][2]["forceDoviNative"]) is int
+    assert type(request.calls[1][2]["forceDoviNative"]) is int
 
 
 async def test_collection_resource_loads_items_keyed_by_id():
